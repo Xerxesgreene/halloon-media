@@ -121,7 +121,7 @@ function MagneticCard({ s, i, isInView }) {
         overflow: 'hidden',
         flexShrink: 0,
       }}>
-      
+      ``
 
         {/* Full-bleed image */}
         <img
