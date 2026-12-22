@@ -1,19 +1,21 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { BlurFadeText } from './BlurFadeIn';
 
 const CLIENTS = [
-  { name: 'CHEMEX Hygiene Concepts LLC', src: '/clients/chemex.svg',        w: 220, h: 32, visualH: 30 },
-  { name: 'CHEMEX MyHome',               src: '/clients/chemex-myhome.webp', w: 198, h: 180, visualH: 58 },
-  { name: 'Abreco General Trading',      src: '/clients/abreco.webp',       w: 224, h: 180, visualH: 56 },
-  { name: 'HORECA Hub',                  src: '/clients/horeca-hub.webp',   w: 223, h: 180, visualH: 58 },
-  { name: 'The Mother Restaurant',       src: '/clients/the-mother.webp',   w: 594, h: 180, visualH: 48 },
-  { name: 'Mamia Foods',                 src: '/clients/mamia-foods.webp',  w: 309, h: 180, visualH: 48 },
-  { name: 'Nahla Gen Trading',           src: '/clients/nahla-trading.webp',w: 720, h: 146, visualH: 36 },
-  { name: 'Delta Trading Academy',       src: '/clients/delta.webp',        w: 365, h: 160, visualH: 40 },
-  { name: 'BISMI Wholesale',             src: '/clients/bismi.webp',        w: 499, h: 156, visualH: 36 },
-  { name: 'Tiger Foods',                 src: '/clients/tiger-foods.webp',  w: 322, h: 180, visualH: 52 },
-  { name: 'Telal Gents Fashion',         src: '/clients/telal.svg',         w: 240, h: 38, visualH: 34 },
+  { name: 'CHEMEX Hygiene Concepts LLC', src: '/clients/chemex.svg',         w: 220, h: 32,  visualH: 30 },
+  { name: 'CHEMEX MyHome',               src: '/clients/chemex-myhome.webp', w: 360, h: 323, visualH: 64 },
+  { name: 'Abreco General Trading',      src: '/clients/abreco.webp',        w: 224, h: 180, visualH: 56 },
+  { name: 'HORECA Hub',                  src: '/clients/horeca-hub.webp',    w: 223, h: 180, visualH: 58 },
+  { name: 'The Mother Restaurant',       src: '/clients/the-mother.webp',    w: 594, h: 180, visualH: 48 },
+  { name: 'Mamia Foods',                 src: '/clients/mamia-foods.webp',   w: 309, h: 180, visualH: 48 },
+  { name: 'Nahla Gen Trading',           src: '/clients/nahla-trading.webp', w: 720, h: 146, visualH: 36 },
+  { name: 'Delta Trading Academy',       src: '/clients/delta.webp',         w: 365, h: 160, visualH: 40 },
+  { name: 'BISMI Wholesale',             src: '/clients/bismi.webp',         w: 499, h: 156, visualH: 36 },
+  { name: 'Tiger Foods',                 src: '/clients/tiger-foods.webp',   w: 322, h: 180, visualH: 52 },
+  { name: 'Telal Gents Fashion',         src: '/clients/telal.svg',          w: 240, h: 38,  visualH: 34 },
+  { name: 'Yalla Voyage',                src: '/clients/yalla-voyage.webp',  w: 391, h: 220, visualH: 56 },
 ];
 
 function LogoItem({ client, decorative = false }) {
@@ -30,7 +32,8 @@ function LogoItem({ client, decorative = false }) {
         height={client.h}
         loading="lazy"
         decoding="async"
-        className="client-logo-img w-auto object-contain"
+        draggable={false}
+        className="client-logo-img w-auto object-contain pointer-events-none"
         style={{ height: `${client.visualH}px`, maxWidth: '210px' }}
       />
     </div>
@@ -39,6 +42,117 @@ function LogoItem({ client, decorative = false }) {
 
 export default function ClientMarquee() {
   const bg = '#F0EBE3';
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const primarySetRef = useRef(null);
+
+  const offsetRef = useRef(0);
+  const setWidthRef = useRef(0);
+  const hoveringRef = useRef(false);
+  const draggingRef = useRef(false);
+  const lastXRef = useRef(0);
+  const velocityRef = useRef(0);
+  const lastMoveTimeRef = useRef(0);
+
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const primary = primarySetRef.current;
+    if (!track || !primary) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const measure = () => {
+      setWidthRef.current = primary.getBoundingClientRect().width;
+    };
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(primary);
+
+    let rafId = null;
+    let prevTime = performance.now();
+    const AUTO_SPEED = 45; // px per second
+
+    const wrapOffset = (x, width) => {
+      if (width <= 0) return x;
+      let next = x % width;
+      if (next > 0) next -= width;
+      return next;
+    };
+
+    const tick = (now) => {
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+
+      const width = setWidthRef.current;
+      if (width > 0 && !draggingRef.current) {
+        if (Math.abs(velocityRef.current) > 8) {
+          offsetRef.current += velocityRef.current * dt;
+          velocityRef.current *= Math.pow(0.06, dt);
+        } else {
+          velocityRef.current = 0;
+          if (!hoveringRef.current && !prefersReduced) {
+            offsetRef.current -= AUTO_SPEED * dt;
+          }
+        }
+        offsetRef.current = wrapOffset(offsetRef.current, width);
+        track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      ro.disconnect();
+      if (rafId != null) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    draggingRef.current = true;
+    setDragging(true);
+    lastXRef.current = e.clientX;
+    lastMoveTimeRef.current = performance.now();
+    velocityRef.current = 0;
+    viewportRef.current?.setPointerCapture?.(e.pointerId);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!draggingRef.current) return;
+    const track = trackRef.current;
+    const width = setWidthRef.current;
+    if (!track || width <= 0) return;
+
+    const now = performance.now();
+    const dx = e.clientX - lastXRef.current;
+    const dt = Math.max((now - lastMoveTimeRef.current) / 1000, 0.008);
+
+    lastXRef.current = e.clientX;
+    lastMoveTimeRef.current = now;
+    velocityRef.current = dx / dt;
+
+    let next = offsetRef.current + dx;
+    next = next % width;
+    if (next > 0) next -= width;
+    offsetRef.current = next;
+    track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+  };
+
+  const endDrag = (e) => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    setDragging(false);
+    // Clamp release inertia so quick flicks feel natural
+    velocityRef.current = Math.max(-900, Math.min(900, velocityRef.current));
+    try {
+      viewportRef.current?.releasePointerCapture?.(e.pointerId);
+    } catch {}
+  };
 
   return (
     <section
@@ -68,8 +182,21 @@ export default function ClientMarquee() {
           </p>
         </div>
 
-        {/* Marquee with edge fades; pauses on hover so each logo can be viewed in full colour */}
-        <div className="client-marquee-viewport relative overflow-hidden py-4">
+        {/* Draggable infinite marquee; pauses on hover so each logo can be viewed in full colour */}
+        <div
+          ref={viewportRef}
+          onPointerEnter={() => { hoveringRef.current = true; }}
+          onPointerLeave={(e) => { hoveringRef.current = false; endDrag(e); }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          className="relative overflow-hidden py-4 select-none"
+          style={{
+            cursor: dragging ? 'grabbing' : 'grab',
+            touchAction: 'pan-y',
+          }}
+        >
           <div
             className="pointer-events-none absolute left-0 top-0 h-full w-16 md:w-36 z-10"
             style={{
@@ -83,13 +210,20 @@ export default function ClientMarquee() {
             }}
           />
 
-          <div className="client-marquee-track">
-            {CLIENTS.map((client) => (
-              <LogoItem key={`primary-${client.name}`} client={client} />
-            ))}
-            {CLIENTS.map((client) => (
-              <LogoItem key={`dup-${client.name}`} client={client} decorative />
-            ))}
+          <div
+            ref={trackRef}
+            className="flex w-max items-center will-change-transform"
+          >
+            <div ref={primarySetRef} className="flex items-center">
+              {CLIENTS.map((client) => (
+                <LogoItem key={`primary-${client.name}`} client={client} />
+              ))}
+            </div>
+            <div className="flex items-center" aria-hidden="true">
+              {CLIENTS.map((client) => (
+                <LogoItem key={`dup-${client.name}`} client={client} decorative />
+              ))}
+            </div>
           </div>
         </div>
       </div>

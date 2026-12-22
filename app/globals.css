@@ -55,29 +55,7 @@
   }
 }
 
-/* Client logos infinite marquee (GPU-accelerated, pauses on hover) */
-@keyframes clientMarqueeScroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.client-marquee-track {
-  display: flex;
-  width: max-content;
-  align-items: center;
-  animation: clientMarqueeScroll 38s linear infinite;
-  will-change: transform;
-}
-
-.client-marquee-viewport:hover .client-marquee-track,
-.client-marquee-viewport:focus-within .client-marquee-track {
-  animation-play-state: paused;
-}
-
+/* Client logos hover colour reveal */
 .client-logo-img {
   filter: grayscale(100%) contrast(1.05);
   opacity: 0.65;
@@ -93,12 +71,6 @@
 
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  .client-marquee-track {
-    animation: none;
-    flex-wrap: wrap;
-    justify-content: center;
-    width: auto;
-  }
   *,
   *::before,
   *::after {
