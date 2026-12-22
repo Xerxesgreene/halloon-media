@@ -45,34 +45,26 @@ export default function Hero({ introDone }) {
         #hero {
           position: relative;
           width: 100%;
-          height: 100vh;
-          min-height: 600px;
+          min-height: 100svh;
+          height: auto;
           background: #F0EBE3;
           font-family: var(--font-dm-sans), sans-serif;
-          overflow: hidden;
+          overflow-x: clip;
           display: flex;
           flex-direction: column;
           align-items: center;
+          justify-content: space-between;
           --forest: #1c3d28;
           --cream: #F0EBE3;
           --green-light: #2d7a42;
         }
 
-        #hero::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background:
-            radial-gradient(ellipse at 15% 50%, rgba(28,61,40,0.04) 0%, transparent 55%),
-            radial-gradient(ellipse at 85% 30%, rgba(28,61,40,0.03) 0%, transparent 50%);
-          pointer-events: none;
-          z-index: 1;
-        }
-
         #hero-content {
           position: relative;
           z-index: 10;
-          padding-top: 110px;
+          padding-top: clamp(92px, 12vh, 120px);
+          padding-left: 20px;
+          padding-right: 20px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -116,10 +108,10 @@ export default function Hero({ introDone }) {
         }
 
         .tl-line1 {
-          display: flex;
+          display: inline-flex;
           align-items: baseline;
           justify-content: center;
-          gap: 0.22em;
+          gap: 0.24em;
           font-family: var(--font-bricolage), sans-serif;
           font-weight: 800;
           font-size: clamp(1.1rem, 2vw, 2rem);
@@ -132,8 +124,7 @@ export default function Hero({ introDone }) {
         .tl-word-slot {
           display: inline-flex;
           align-items: baseline;
-          min-width: 7ch;
-          justify-content: flex-start;
+          justify-content: center;
         }
         .tl-word { display: inline-block; white-space: nowrap; }
 
@@ -198,15 +189,15 @@ export default function Hero({ introDone }) {
 
         #halloon-spacer {
           flex: 1 1 0;
-          min-height: 10px;
+          min-height: 24px;
         }
 
-        /* Solid SVG cutout overlay guarantees zero video edge-bleed in all browsers */
+        /* Exact viewBox aspect ratio + inset video guarantees letters never clip
+           and video pixels can never bleed outside the wordmark edges. */
         #halloon-layer {
           position: relative;
           width: 100%;
-          height: calc(100vw * 0.255);
-          min-height: 180px;
+          aspect-ratio: 1200 / 340;
           z-index: 2;
           pointer-events: none;
           flex-shrink: 0;
@@ -217,23 +208,20 @@ export default function Hero({ introDone }) {
 
         #halloon-layer video {
           position: absolute;
-          top: 6px;
-          left: 6px;
-          right: 6px;
-          bottom: 6px;
-          width: calc(100% - 12px);
-          height: calc(100% - 12px);
+          top: 12%;
+          left: 4%;
+          width: 92%;
+          height: 76%;
           object-fit: cover;
           object-position: center center;
           display: block;
-          opacity: 0.94;
         }
 
         .halloon-cutout-svg {
           position: absolute;
-          inset: -1px;
-          width: calc(100% + 2px);
-          height: calc(100% + 2px);
+          inset: 0;
+          width: 100%;
+          height: 100%;
           display: block;
           z-index: 2;
           pointer-events: none;
@@ -242,19 +230,8 @@ export default function Hero({ introDone }) {
         .halloon-cutout-text {
           font-family: var(--font-bricolage), 'Arial Rounded MT Bold', Impact, sans-serif;
           font-weight: 800;
-          font-size: 22.5vw;
-          letter-spacing: -0.03em;
-        }
-
-        .halloon-bottom-seal {
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: -2px;
-          height: 8px;
-          background: #F0EBE3;
-          z-index: 3;
-          pointer-events: none;
+          font-size: 248px;
+          letter-spacing: -6px;
         }
 
         .corner-mark {
@@ -273,19 +250,13 @@ export default function Hero({ introDone }) {
 
         @media (max-width: 768px) {
           #hero {
-            height: auto !important;
-            min-height: unset !important;
-            overflow-x: clip;
-            overflow-y: visible;
-            align-items: center;
+            min-height: unset;
             justify-content: flex-start;
           }
           .corner-mark { display: none; }
           .tl-eyebrow  { display: none; }
           #hero-content {
             padding: 90px 20px 0 20px;
-            align-items: center;
-            text-align: center;
             pointer-events: all;
             gap: 4px;
           }
@@ -293,11 +264,9 @@ export default function Hero({ introDone }) {
             font-size: clamp(1rem, 5vw, 1.5rem);
             white-space: normal;
             flex-wrap: wrap;
-            justify-content: center;
             gap: 0.15em;
             line-height: 1.1;
           }
-          .tl-word-slot { min-width: 8ch; justify-content: center; }
           .tl-line2 {
             font-size: clamp(2.1rem, 9.5vw, 3.6rem);
             white-space: nowrap;
@@ -320,7 +289,7 @@ export default function Hero({ introDone }) {
             text-transform: uppercase;
             color: var(--forest);
             text-decoration: none;
-            margin-top: 14px;
+            margin-top: 12px;
             margin-bottom: 28px;
             opacity: 0.9;
             pointer-events: all;
@@ -336,13 +305,9 @@ export default function Hero({ introDone }) {
           }
           #halloon-spacer { display: none; }
           #halloon-layer {
-            margin-top: 8px;
-            width: 100vw;
-            height: calc(100vw * 0.34);
-            max-height: none;
-          }
-          .halloon-cutout-text {
-            font-size: 24.5vw;
+            margin-top: 12px;
+            width: 100%;
+            aspect-ratio: 1200 / 340;
           }
           #halloon-and-cta {
             display: flex;
@@ -418,17 +383,18 @@ export default function Hero({ introDone }) {
             />
             <svg
               className="halloon-cutout-svg"
+              viewBox="0 0 1200 340"
+              preserveAspectRatio="xMidYMid meet"
               xmlns="http://www.w3.org/2000/svg"
-              preserveAspectRatio="none"
             >
               <defs>
-                <mask id="halloon-video-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-                  <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                <mask id="halloon-video-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="340">
+                  <rect x="0" y="0" width="1200" height="340" fill="white" />
                   <text
-                    x="50%"
-                    y="52%"
+                    x="600"
+                    y="258"
                     textAnchor="middle"
-                    dominantBaseline="central"
+                    dominantBaseline="alphabetic"
                     fill="black"
                     className="halloon-cutout-text"
                   >
@@ -439,13 +405,12 @@ export default function Hero({ introDone }) {
               <rect
                 x="0"
                 y="0"
-                width="100%"
-                height="100%"
+                width="1200"
+                height="340"
                 fill="#F0EBE3"
                 mask="url(#halloon-video-mask)"
               />
             </svg>
-            <div className="halloon-bottom-seal" />
           </div>
 
           <a
