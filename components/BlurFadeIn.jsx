@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useInView } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useRef, useEffect, useState } from 'react';
 
 /**
@@ -10,7 +10,6 @@ export default function BlurFadeIn({
   children,
   delay = 0,
   duration = 0.5,
-  blur = 0,
   yOffset = 14,
   threshold = 0.1,
   once = true,
@@ -22,6 +21,12 @@ export default function BlurFadeIn({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInView(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -47,7 +52,7 @@ export default function BlurFadeIn({
         delay,
         ease: [0.22, 1, 0.36, 1],
       }}
-      style={{ willChange: 'opacity, transform' }}
+      style={{ willChange: inView ? 'auto' : 'opacity, transform' }}
       className={className}
     >
       {children}
@@ -56,7 +61,7 @@ export default function BlurFadeIn({
 }
 
 /**
- * BlurFadeText - Character-by-character fade-up animation
+ * BlurFadeText - Character-by-character fade-up animation (accessible: aria-label on parent, aria-hidden on letter spans)
  */
 export function BlurFadeText({
   text = '',
@@ -73,6 +78,12 @@ export function BlurFadeText({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInView(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -80,7 +91,7 @@ export function BlurFadeText({
           observer.disconnect();
         }
       },
-      { threshold: 0.3 }
+      { threshold: 0.2 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -89,10 +100,11 @@ export function BlurFadeText({
   const Component = as;
 
   return (
-    <Component ref={ref} className={className} style={style}>
+    <Component ref={ref} className={className} style={style} aria-label={text}>
       {text.split('').map((char, index) => (
         <motion.span
           key={`${char}-${index}`}
+          aria-hidden="true"
           initial={{ opacity: 0, y: 6 }}
           animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
           transition={{
@@ -103,7 +115,6 @@ export function BlurFadeText({
           style={{
             display: 'inline-block',
             whiteSpace: char === ' ' ? 'pre' : 'normal',
-            willChange: 'opacity, transform',
           }}
         >
           {char === ' ' ? '\u00A0' : char}
@@ -120,7 +131,6 @@ export function BlurFadeStagger({
   children,
   staggerDelay = 0.08,
   duration = 0.5,
-  blur = 0,
   yOffset = 14,
   className = '',
 }) {
@@ -130,6 +140,12 @@ export function BlurFadeStagger({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInView(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -157,7 +173,6 @@ export function BlurFadeStagger({
             delay: index * staggerDelay,
             ease: [0.22, 1, 0.36, 1],
           }}
-          style={{ willChange: 'opacity, transform' }}
         >
           {child}
         </motion.div>

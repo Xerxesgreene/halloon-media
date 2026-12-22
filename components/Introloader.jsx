@@ -11,9 +11,12 @@ function LoaderContent({ visible }) {
       {visible && (
         <motion.div
           key="intro-loader"
+          role="status"
+          aria-live="polite"
+          aria-label="Loading Halloon Media"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.02 }}
-          transition={{ duration: 0.35, ease: 'easeInOut' }}
+          transition={{ duration: 0.3, ease: 'easeInOut' }}
           style={{
             position: 'fixed',
             inset: 0,
@@ -22,11 +25,11 @@ function LoaderContent({ visible }) {
             alignItems: 'center',
             justifyContent: 'center',
             background: '#F0EBE3',
-            fontFamily: "'Bricolage Grotesque', sans-serif",
+            fontFamily: 'var(--font-bricolage), sans-serif',
           }}
         >
           {/* Ambient blobs */}
-          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} aria-hidden="true">
             <motion.div
               animate={{ opacity: [0.15, 0.28, 0.15] }}
               transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
@@ -49,20 +52,20 @@ function LoaderContent({ visible }) {
             />
           </div>
 
-          {/* Logo + Text */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20, position: 'relative', zIndex: 1 }}>
+          {/* Logo + Text (not H1 — single H1 lives in Hero) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18, position: 'relative', zIndex: 1 }}>
             <motion.div
-              initial={{ scale: 0.75, opacity: 0 }}
+              initial={{ scale: 0.78, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.03 }}
               style={{ position: 'relative', width: 52, height: 52, flexShrink: 0 }}
             >
-              <Image src="/h3.png" alt="Halloon Media" fill className="object-contain" priority />
+              <Image src="/h3.webp" alt="Halloon Media" fill className="object-contain" priority />
             </motion.div>
 
-            {/* ✅ Removed overflow:hidden — was clipping the y-translate animation */}
-            <div>
-              <h1 style={{
+            <div
+              aria-label="Halloon Media"
+              style={{
                 fontSize: 'clamp(2rem, 5vw, 3.5rem)',
                 fontWeight: 800,
                 color: '#1c3d28',
@@ -71,32 +74,34 @@ function LoaderContent({ visible }) {
                 margin: 0,
                 display: 'flex',
                 whiteSpace: 'nowrap',
-                fontFamily: "'Bricolage Grotesque', sans-serif",
-              }}>
-                {'Halloon Media'.split('').map((char, i) => (
-                  <motion.span
-                    key={i}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.35,
-                      delay: 0.1 + i * 0.028,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    style={{ display: 'inline-block' }}
-                  >
-                    {char === ' ' ? '\u00A0' : char}
-                  </motion.span>
-                ))}
-              </h1>
+                fontFamily: 'var(--font-bricolage), sans-serif',
+              }}
+            >
+              {'Halloon Media'.split('').map((char, i) => (
+                <motion.span
+                  key={i}
+                  aria-hidden="true"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: 0.06 + i * 0.02,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  style={{ display: 'inline-block' }}
+                >
+                  {char === ' ' ? '\u00A0' : char}
+                </motion.span>
+              ))}
             </div>
           </div>
 
           {/* Progress line */}
           <motion.div
+            aria-hidden="true"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
             style={{
               position: 'absolute',
               bottom: 0, left: 0, right: 0,
@@ -119,16 +124,22 @@ export default function IntroLoader({ onComplete }) {
   useEffect(() => {
     setMounted(true);
 
-    const hideTimer = setTimeout(() => setVisible(false), 1300);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(false);
+      onComplete?.();
+      return;
+    }
+
+    const hideTimer = setTimeout(() => setVisible(false), 700);
     const doneTimer = setTimeout(() => {
-      if (onComplete) onComplete();
-    }, 1650);
+      onComplete?.();
+    }, 1000);
 
     return () => {
       clearTimeout(hideTimer);
       clearTimeout(doneTimer);
     };
-  }, []);
+  }, [onComplete]);
 
   if (!mounted) return null;
 

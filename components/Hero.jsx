@@ -2,20 +2,22 @@
 
 import { ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 
 const WORDS = [
-  { text: 'brands',      color: '#7ec8b0' },
-  { text: 'journeys',    color: '#6fa3d0' },
-  { text: 'stories',     color: '#c4a65a' },
-  { text: 'experiences', color: '#e07b5a' },
-  { text: 'designs',     color: '#9b8ea0' },
-  { text: 'ideas',       color: '#d4836a' },
-  { text: 'moments',     color: '#7ab89a' },
-  { text: 'campaigns',   color: '#a07ec8' },
+  { text: 'brands',      color: '#5aa88f' },
+  { text: 'journeys',    color: '#5689b8' },
+  { text: 'stories',     color: '#b08e3f' },
+  { text: 'experiences', color: '#cf6846' },
+  { text: 'designs',     color: '#7f7285' },
+  { text: 'ideas',       color: '#bf6c52' },
+  { text: 'moments',     color: '#599b7c' },
+  { text: 'campaigns',   color: '#8865b2' },
 ];
 
-function smoothScrollTo(href) {
+function handleAnchorClick(e, href) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
+  e.preventDefault();
   const target = document.querySelector(href);
   if (!target) return;
   if (window.__smoother) {
@@ -27,150 +29,36 @@ function smoothScrollTo(href) {
 
 export default function Hero({ introDone }) {
   const [wordIndex, setWordIndex] = useState(0);
-  const [maskUrl, setMaskUrl] = useState(null);
-  const [maskReady, setMaskReady] = useState(false); // ← new: hide video until mask is correct
-  const maskUrlRef = useRef(null);
 
   useEffect(() => {
     if (!introDone) return;
-    const id = setInterval(() => setWordIndex(i => (i + 1) % WORDS.length), 2200);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setInterval(() => setWordIndex((i) => (i + 1) % WORDS.length), 2200);
     return () => clearInterval(id);
   }, [introDone]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const render = async () => {
-      const vw = window.innerWidth;
-      const mobile = vw <= 768;
-      const dpr = window.devicePixelRatio || 1;
-
-      const targetFill  = mobile ? 0.95 : 0.88;
-      const heightRatio = mobile ? 0.40 : 0.28;
-
-      const W = Math.round(vw * dpr);
-      const H = Math.round(W * heightRatio);
-
-      // ── FONT LOADING FIX ──────────────────────────────────────────────
-      // 1. Wait for ALL fonts to be ready first
-      await document.fonts.ready;
-
-      // 2. Explicitly load the specific weight/family we need for the mask.
-      //    This forces the browser to fetch & decode the font if it hasn't yet.
-      //    We try Bricolage Grotesque first, fall back gracefully.
-      const fontVariants = [
-        '800 100px "Bricolage Grotesque"',
-        '800 100px BricolageHero',
-      ];
-      await Promise.allSettled(
-        fontVariants.map(f => document.fonts.load(f))
-      );
-
-      // 3. Small tick to let the browser finish rasterising the newly-loaded font.
-      //    Without this, measureText can still return stale metrics on some engines.
-      await new Promise(r => setTimeout(r, 30));
-      // ─────────────────────────────────────────────────────────────────
-
-      if (cancelled) return;
-
-      const canvas = document.createElement('canvas');
-      canvas.width  = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = 'white';
-
-      // Use the exact same font stack but now we know it's loaded
-      const fontStack = `'Bricolage Grotesque', 'BricolageHero', 'Arial Rounded MT Bold', Impact, sans-serif`;
-
-      let lo = 10, hi = W * 1.5, bestSize = W * 0.2;
-      for (let i = 0; i < 32; i++) {
-        const mid = (lo + hi) / 2;
-        ctx.font = `800 ${mid}px ${fontStack}`;
-        const w = ctx.measureText('Halloon').width;
-        if (w < W * targetFill) { lo = mid; bestSize = mid; }
-        else { hi = mid; }
-      }
-
-      ctx.font = `800 ${bestSize}px ${fontStack}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Halloon', W / 2, H / 2);
-
-      canvas.toBlob(blob => {
-        if (cancelled) return;
-        const newUrl = URL.createObjectURL(blob);
-        if (maskUrlRef.current?.startsWith('blob:')) {
-          URL.revokeObjectURL(maskUrlRef.current);
-        }
-        maskUrlRef.current = newUrl;
-        setMaskUrl(newUrl);
-        setMaskReady(true); // ← signal that mask is correct & ready to show
-      }, 'image/png');
-    };
-
-    render();
-
-    let resizeTimer;
-    const handleResize = () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(render, 150);
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(resizeTimer);
-      window.removeEventListener('resize', handleResize);
-      if (maskUrlRef.current?.startsWith('blob:')) {
-        URL.revokeObjectURL(maskUrlRef.current);
-        maskUrlRef.current = null;
-      }
-    };
-  }, []);
-
   const current = WORDS[wordIndex];
-
-  const videoStyle = maskUrl ? {
-    WebkitMaskImage: `url(${maskUrl})`,
-    maskImage: `url(${maskUrl})`,
-  } : {
-    WebkitMaskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260'%3E%3Ctext x='600' y='245' text-anchor='middle' font-family='Arial Rounded MT Bold%2C Impact%2C sans-serif' font-weight='900' font-size='215' letter-spacing='-4' fill='white'%3EHalloon%3C%2Ftext%3E%3C%2Fsvg%3E")`,
-    maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260'%3E%3Ctext x='600' y='245' text-anchor='middle' font-family='Arial Rounded MT Bold%2C Impact%2C sans-serif' font-weight='900' font-size='215' letter-spacing='-4' fill='white'%3EHalloon%3C%2Ftext%3E%3C%2Fsvg%3E")`,
-  };
 
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,700;9..40,900&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Caveat:wght@700&display=swap');
-
-        :root {
-          --cream: #F0EBE3;
-          --green-light: #2d7a42;
-          --forest: #1c3d28;
-          --text-main: #1c3d28;
-        }
-
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html, body { overflow-x: hidden; }
-
-        #hero-root {
+        #hero {
           position: relative;
           width: 100%;
           height: 100vh;
           min-height: 600px;
           background: #F0EBE3;
-          font-family: 'DM Sans', sans-serif;
+          font-family: var(--font-dm-sans), sans-serif;
           overflow: hidden;
           display: flex;
           flex-direction: column;
           align-items: center;
-          margin-bottom: 0;
-          padding-bottom: 0;
+          --forest: #1c3d28;
+          --cream: #F0EBE3;
+          --green-light: #2d7a42;
         }
 
-        #hero-root::before {
+        #hero::before {
           content: '';
           position: absolute;
           inset: 0;
@@ -196,13 +84,35 @@ export default function Hero({ introDone }) {
         }
 
         .tl-eyebrow {
-          font-size: 0.58rem;
+          font-size: 0.62rem;
           font-weight: 700;
-          letter-spacing: 0.22em;
+          letter-spacing: 0.2em;
           text-transform: uppercase;
-          color: rgba(28,61,40,0.35);
-          margin-bottom: 10px;
-          display: block;
+          color: rgba(28,61,40,0.7);
+          margin-bottom: 14px;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 14px;
+          border-radius: 9999px;
+          background: rgba(255,255,255,0.45);
+          border: 1px solid rgba(28,61,40,0.1);
+        }
+        .tl-eyebrow::before {
+          content: '';
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #47876F;
+          flex-shrink: 0;
+        }
+
+        .hero-h1 {
+          margin: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 2px;
         }
 
         .tl-line1 {
@@ -210,10 +120,10 @@ export default function Hero({ introDone }) {
           align-items: baseline;
           justify-content: center;
           gap: 0.22em;
-          font-family: 'Bricolage Grotesque', sans-serif;
+          font-family: var(--font-bricolage), sans-serif;
           font-weight: 800;
           font-size: clamp(1.1rem, 2vw, 2rem);
-          color: var(--text-main);
+          color: var(--forest);
           line-height: 1.05;
           letter-spacing: -0.03em;
           white-space: nowrap;
@@ -223,26 +133,26 @@ export default function Hero({ introDone }) {
           display: inline-flex;
           align-items: baseline;
           min-width: 7ch;
+          justify-content: flex-start;
         }
         .tl-word { display: inline-block; white-space: nowrap; }
 
         .tl-line2 {
-          font-family: 'Caveat', cursive;
+          font-family: var(--font-caveat), cursive;
           font-weight: 700;
-          font-size: clamp(2rem, 4.5vw, 4.5rem);
-          color: var(--text-main);
+          font-size: clamp(2.2rem, 4.8vw, 4.6rem);
+          color: var(--forest);
           letter-spacing: -0.02em;
           line-height: 0.95;
           display: block;
-          margin-top: 0;
         }
 
         .tl-sub {
-          margin-top: 8px;
-          font-size: clamp(0.7rem, 0.8vw, 0.82rem);
-          color: rgba(28,61,40,0.45);
+          margin-top: 10px;
+          font-size: clamp(0.75rem, 0.85vw, 0.86rem);
+          color: rgba(28,61,40,0.58);
           line-height: 1.65;
-          max-width: 22rem;
+          max-width: 24rem;
           display: block;
         }
         .tl-sub strong { color: var(--forest); font-weight: 700; }
@@ -256,23 +166,33 @@ export default function Hero({ introDone }) {
         }
 
         .h-btn-p {
-          padding: 9px 20px;
+          padding: 12px 24px;
           background: var(--forest);
           color: var(--cream);
-          font-size: 0.62rem;
+          font-size: 0.68rem;
           border-radius: 9999px;
           font-weight: 700;
           border: none;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
-          gap: 7px;
-          font-family: 'DM Sans', sans-serif;
+          gap: 8px;
+          font-family: var(--font-dm-sans), sans-serif;
           letter-spacing: 0.1em;
           text-transform: uppercase;
-          transition: background 0.2s;
+          text-decoration: none;
+          box-shadow: 0 8px 24px -6px rgba(28,61,40,0.42);
+          transition: background 0.25s, transform 0.25s, box-shadow 0.25s;
         }
-        .h-btn-p:hover { background: var(--green-light); }
+        .h-btn-p:hover {
+          background: var(--green-light);
+          transform: translateY(-2px);
+          box-shadow: 0 12px 28px -6px rgba(28,61,40,0.48);
+        }
+        .h-btn-p:focus-visible, .h-btn-icon:focus-visible {
+          outline: 2px solid #47876F;
+          outline-offset: 3px;
+        }
 
         .h-btn-icon { display: none; }
 
@@ -281,43 +201,65 @@ export default function Hero({ introDone }) {
           min-height: 10px;
         }
 
+        /* Solid SVG cutout overlay guarantees zero video edge-bleed in all browsers */
         #halloon-layer {
           position: relative;
           width: 100%;
-          padding-top: 10px;
-          height: calc(100vw * 0.28);
+          height: calc(100vw * 0.255);
+          min-height: 180px;
           z-index: 2;
           pointer-events: none;
           flex-shrink: 0;
-          margin-bottom: 0;
-          padding-bottom: 0;
-          display: block;
-          line-height: 0;
-          font-size: 0;
-          /* Hide until mask is correctly rendered with the right font */
-          transition: opacity 0.4s ease;
+          overflow: hidden;
+          isolation: isolate;
+          background: #F0EBE3;
         }
 
         #halloon-layer video {
           position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
+          top: 6px;
+          left: 6px;
+          right: 6px;
+          bottom: 6px;
+          width: calc(100% - 12px);
+          height: calc(100% - 12px);
           object-fit: cover;
           object-position: center center;
           display: block;
-          opacity: 0.92;
-          -webkit-mask-repeat: no-repeat;
-          -webkit-mask-position: center;
-          -webkit-mask-size: 100% auto;
-          mask-repeat: no-repeat;
-          mask-position: center;
-          mask-size: 100% auto;
+          opacity: 0.94;
+        }
+
+        .halloon-cutout-svg {
+          position: absolute;
+          inset: -1px;
+          width: calc(100% + 2px);
+          height: calc(100% + 2px);
+          display: block;
+          z-index: 2;
+          pointer-events: none;
+        }
+
+        .halloon-cutout-text {
+          font-family: var(--font-bricolage), 'Arial Rounded MT Bold', Impact, sans-serif;
+          font-weight: 800;
+          font-size: 22.5vw;
+          letter-spacing: -0.03em;
+        }
+
+        .halloon-bottom-seal {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: -2px;
+          height: 8px;
+          background: #F0EBE3;
+          z-index: 3;
+          pointer-events: none;
         }
 
         .corner-mark {
           position: absolute; width: 14px; height: 14px;
-          opacity: 0.1; pointer-events: none; z-index: 5;
+          opacity: 0.12; pointer-events: none; z-index: 5;
         }
         .corner-mark::before, .corner-mark::after {
           content: ''; position: absolute; background: var(--forest);
@@ -329,31 +271,24 @@ export default function Hero({ introDone }) {
         .cm-bl { bottom: 36px; left: 60px; }
         .cm-br { bottom: 36px; right: 60px; }
 
-        /* ── MOBILE ── */
         @media (max-width: 768px) {
-          #hero-root {
+          #hero {
             height: auto !important;
             min-height: unset !important;
             overflow-x: clip;
             overflow-y: visible;
             align-items: center;
             justify-content: flex-start;
-            padding-bottom: 0;
-            margin-bottom: 0;
           }
-
           .corner-mark { display: none; }
           .tl-eyebrow  { display: none; }
-
           #hero-content {
             padding: 90px 20px 0 20px;
             align-items: center;
             text-align: center;
             pointer-events: all;
-            width: 100%;
             gap: 4px;
           }
-
           .tl-line1 {
             font-size: clamp(1rem, 5vw, 1.5rem);
             white-space: normal;
@@ -362,156 +297,169 @@ export default function Hero({ introDone }) {
             gap: 0.15em;
             line-height: 1.1;
           }
-
-          .tl-word-slot { min-width: 8ch; }
-
+          .tl-word-slot { min-width: 8ch; justify-content: center; }
           .tl-line2 {
-            font-size: clamp(2rem, 9vw, 3.5rem);
+            font-size: clamp(2.1rem, 9.5vw, 3.6rem);
             white-space: nowrap;
-            margin-top: 0;
-            line-height: 0.9;
-            text-align: center;
+            line-height: 0.92;
           }
-
           .tl-sub {
-            font-size: 0.72rem;
-            max-width: 100%;
+            font-size: 0.78rem;
+            max-width: 24rem;
             margin-top: 6px;
-            color: rgba(28,61,40,0.5);
-            text-align: center;
           }
-
-          .h-btn-p { display: none; }
-          #explore-center { display: none; }
-
+          .h-btn-p, #explore-center { display: none; }
           .h-btn-icon {
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 0.62rem;
+            font-family: var(--font-dm-sans), sans-serif;
+            font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.15em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             color: var(--forest);
-            cursor: pointer;
-            background: none;
-            border: none;
-            padding: 0;
-            margin-top: 10px;
-            margin-bottom: 30px;
-            opacity: 0.65;
+            text-decoration: none;
+            margin-top: 14px;
+            margin-bottom: 28px;
+            opacity: 0.9;
             pointer-events: all;
           }
-
-          #halloon-spacer { display: none; }
-
-          #halloon-layer {
-            position: relative !important;
-            margin-top: 6px !important;
-            padding-top: 0 !important;
-            width: 100vw;
-            height: calc(100vw * 0.48);
-            margin-bottom: 0;
-            z-index: 2;
-            line-height: 0;
-            font-size: 0;
+          .icon-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid rgba(28,61,40,0.28);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
           }
-
+          #halloon-spacer { display: none; }
+          #halloon-layer {
+            margin-top: 8px;
+            width: 100vw;
+            height: calc(100vw * 0.34);
+            max-height: none;
+          }
+          .halloon-cutout-text {
+            font-size: 24.5vw;
+          }
           #halloon-and-cta {
             display: flex;
             flex-direction: column;
             align-items: center;
             width: 100%;
-            margin-top: 0 !important;
-            margin-bottom: 0;
-            padding-bottom: 0;
           }
         }
       `}</style>
 
-      <div id="hero-root">
-        {['cm-tl','cm-tr','cm-bl','cm-br'].map(c => (
-          <div key={c} className={`corner-mark ${c}`} />
+      <section id="hero" aria-label="Introduction">
+        {['cm-tl', 'cm-tr', 'cm-bl', 'cm-br'].map((c) => (
+          <div key={c} className={`corner-mark ${c}`} aria-hidden="true" />
         ))}
 
         <motion.div
           id="hero-content"
-          initial={{ opacity: 0, y: 24 }}
-          animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-          transition={{ delay: 0.2, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 1, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         >
           <span className="tl-eyebrow">Media &amp; Advertising Consultancy</span>
 
-          <div className="tl-line1">
-            Let's create&nbsp;
-            <span className="tl-word-slot">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={current.text}
-                  className="tl-word"
-                  style={{ color: current.color }}
-                  initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  exit={{    opacity: 0, y: -8, filter: 'blur(4px)' }}
-                  transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  {current.text}
-                </motion.span>
-              </AnimatePresence>
+          <h1 className="hero-h1">
+            <span className="tl-line1">
+              Let&apos;s create{' '}
+              <span className="tl-word-slot">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={current.text}
+                    className="tl-word"
+                    style={{ color: current.color }}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    {current.text}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
             </span>
-          </div>
+            <span className="tl-line2">together.</span>
+          </h1>
 
-          <span className="tl-line2">together.</span>
-
-          <span className="tl-sub">
+          <p className="tl-sub">
             We help businesses find their voice, shape their identity,
             and connect with their audience. <strong>Less talk. More craft.</strong>
-          </span>
+          </p>
         </motion.div>
 
-        <motion.div
-          id="explore-center"
-          initial={{ opacity: 0, y: 10 }}
-          animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-          transition={{ delay: 0.75, duration: 0.6 }}
-        >
-          <button className="h-btn-p" onClick={() => smoothScrollTo('#services')}>
-            Explore Services <ArrowRight size={11} />
-          </button>
-        </motion.div>
-
-        <div id="halloon-spacer" />
-
-        <div id="halloon-and-cta" style={{ width: '100%', marginBottom: 0, paddingBottom: 0 }}>
-          <motion.div
-            id="halloon-layer"
-            initial={{ opacity: 0 }}
-            animate={introDone && maskReady ? { opacity: 1 } : { opacity: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
+        <div id="explore-center">
+          <a
+            href="#services"
+            className="h-btn-p"
+            onClick={(e) => handleAnchorClick(e, '#services')}
           >
-            <video
-              src="/videos/video1.mp4"
-              autoPlay loop muted playsInline
-              style={videoStyle}
-            />
-          </motion.div>
-
-          <motion.button
-            className="h-btn-icon"
-            onClick={() => smoothScrollTo('#services')}
-            initial={{ opacity: 0 }}
-            animate={introDone ? { opacity: 1 } : { opacity: 0 }}
-            transition={{ delay: 1, duration: 0.6 }}
-          >
-            Explore Services
-            <span className="icon-circle">
-              <ArrowRight size={12} />
-            </span>
-          </motion.button>
+            Explore Services <ArrowRight size={11} aria-hidden="true" />
+          </a>
         </div>
 
-      </div>
+        <div id="halloon-spacer" aria-hidden="true" />
+
+        <div id="halloon-and-cta" style={{ width: '100%' }}>
+          <div id="halloon-layer" aria-hidden="true">
+            <video
+              src="/videos/video1.mp4"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+            />
+            <svg
+              className="halloon-cutout-svg"
+              xmlns="http://www.w3.org/2000/svg"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <mask id="halloon-video-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+                  <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                  <text
+                    x="50%"
+                    y="52%"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="black"
+                    className="halloon-cutout-text"
+                  >
+                    Halloon
+                  </text>
+                </mask>
+              </defs>
+              <rect
+                x="0"
+                y="0"
+                width="100%"
+                height="100%"
+                fill="#F0EBE3"
+                mask="url(#halloon-video-mask)"
+              />
+            </svg>
+            <div className="halloon-bottom-seal" />
+          </div>
+
+          <a
+            href="#services"
+            className="h-btn-icon"
+            onClick={(e) => handleAnchorClick(e, '#services')}
+          >
+            Explore Services
+            <span className="icon-circle" aria-hidden="true">
+              <ArrowRight size={12} />
+            </span>
+          </a>
+        </div>
+      </section>
     </>
   );
 }

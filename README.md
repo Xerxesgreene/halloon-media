@@ -144,7 +144,7 @@ Forest Green:
 - Clean design
 
 ### 7. **Footer**
-- 5 regional offices
+- 6 regional markets (UAE, KSA, Qatar, Kuwait, Oman, India)
 - Contact information
 - Social links
 
@@ -206,8 +206,8 @@ const navHeight = useTransform(scrollY, [0, 100], [120, 70]);
 
 ## 📞 Contact
 
-- Phone: 800 90 90
-- Email: info@halloonmedia.com
+- Phone: +971 56 805 6934
+- Email: hello@halloonmedia.com
 - Web: www.halloonmedia.com
 
 ## 📄 License

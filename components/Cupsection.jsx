@@ -7,25 +7,20 @@ import {
   useTransform,
 } from 'framer-motion';
 import { useRef, useEffect, useState } from 'react';
-import { gsap } from 'gsap';
 
 const styles = `
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    font-family: 'Bricolage Grotesque', sans-serif;
-  }
-
-  /* ── DESKTOP ── */
-  .hero-wrapper {
+  .cup-hero-wrapper {
     background: #F0EBE3;
-    padding: 0 28px 28px 28px;
+    padding: 28px 28px 28px 28px;
+    font-family: var(--font-bricolage), sans-serif;
   }
 
-  .hero {
+  .cup-hero {
     width: 100%;
-    background: #0e3524;
+    background: linear-gradient(145deg, #0d3222 0%, #0f3a27 55%, #0c2b1e 100%);
+    border: 1px solid rgba(220,245,232,0.08);
     border-radius: 28px;
+    box-shadow: 0 28px 80px -24px rgba(14,53,36,0.32);
     position: relative;
     overflow: hidden;
     min-height: calc(100vh - 56px);
@@ -33,10 +28,20 @@ const styles = `
     grid-template-columns: 1fr 1fr;
     align-items: center;
     justify-items: center;
-    padding: 60px 7vw;
+    padding: 64px 7vw;
   }
 
-  .hero-text {
+  .cup-eyebrow {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #78c69a;
+    margin-bottom: 20px;
+    display: inline-block;
+  }
+
+  .cup-hero-text {
     display: flex;
     flex-direction: column;
     position: relative;
@@ -44,7 +49,7 @@ const styles = `
     justify-self: start;
   }
 
-  .line1, .line2, .line3 {
+  .cup-line1, .cup-line2, .cup-line3 {
     font-size: clamp(2.4rem, 4.5vw, 4.2rem);
     font-weight: 800;
     letter-spacing: -0.03em;
@@ -52,24 +57,24 @@ const styles = `
     white-space: nowrap;
   }
 
-  .line1 { color: rgba(220,245,232,0.82); }
-  .line2 { color: #e8f5ee; }
-  .line3 { color: rgba(220,245,232,0.82); }
+  .cup-line1 { color: rgba(220,245,232,0.82); }
+  .cup-line2 { color: #e8f5ee; }
+  .cup-line3 { color: rgba(220,245,232,0.82); }
 
-  .hero-tagline {
+  .cup-hero-tagline {
     margin-top: 28px;
-    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    font-size: clamp(0.86rem, 1vw, 0.96rem);
     font-weight: 400;
-    color: rgba(220,245,232,0.45);
+    color: rgba(220,245,232,0.72);
     line-height: 1.8;
-    max-width: 26rem;
+    max-width: 29rem;
   }
-  .hero-tagline strong {
-    color: rgba(220,245,232,0.75);
+  .cup-hero-tagline strong {
+    color: #eefaf3;
     font-weight: 600;
   }
 
-  .hero-cup {
+  .cup-hero-media {
     display: flex;
     justify-content: flex-end;
     align-items: center;
@@ -82,12 +87,12 @@ const styles = `
 
   @keyframes floatCup {
     0%, 100% { transform: translateY(0px) rotate(-1deg); }
-    50%       { transform: translateY(-22px) rotate(1deg); }
+    50%       { transform: translateY(-20px) rotate(1deg); }
   }
 
   .cup-wrap {
-    animation: floatCup 4s ease-in-out infinite;
-    filter: drop-shadow(0 50px 70px rgba(0,0,0,0.6));
+    animation: floatCup 4.5s ease-in-out infinite;
+    filter: drop-shadow(0 50px 70px rgba(0,0,0,0.55));
   }
 
   .cup-wrap img {
@@ -96,60 +101,48 @@ const styles = `
     display: block;
   }
 
-  .blob {
+  .cup-blob {
     position: absolute;
     width: 650px;
     height: 650px;
     border-radius: 50%;
-    filter: blur(140px);
+    filter: blur(120px);
     opacity: 0.25;
     pointer-events: none;
     z-index: 0;
   }
-  .blob-1 {
+  .cup-blob-1 {
     background: radial-gradient(circle, #22C55E 0%, transparent 70%);
     top: -250px; left: -250px;
   }
-  .blob-2 {
+  .cup-blob-2 {
     background: radial-gradient(circle, #4ADE80 0%, transparent 70%);
     bottom: -250px; right: -200px;
-    animation: blobFloat 22s ease-in-out infinite;
   }
 
-  @keyframes blobFloat {
-    0%, 100% { transform: translateY(0px); }
-    50%       { transform: translateY(40px); }
-  }
-
-  .mouse-light {
+  .cup-mouse-light {
     position: absolute;
-    width: 500px;
-    height: 500px;
+    width: 480px;
+    height: 480px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(74,222,128,0.25) 0%, transparent 70%);
-    filter: blur(80px);
+    background: radial-gradient(circle, rgba(74,222,128,0.22) 0%, transparent 70%);
+    filter: blur(70px);
     pointer-events: none;
     z-index: 1;
   }
 
-  .grain {
-    position: absolute;
-    inset: 0;
-    background-image: url("/images/noise.svg");
-    opacity: 0.05;
-    mix-blend-mode: overlay;
-    pointer-events: none;
-    z-index: 1;
+  @media (prefers-reduced-motion: reduce) {
+    .cup-wrap { animation: none; }
   }
 
   @media (max-width: 768px) {
-    .hero-wrapper {
-      padding: 0 16px 24px 16px;
+    .cup-hero-wrapper {
+      padding: 20px 16px 24px 16px;
       position: relative;
       z-index: 20;
     }
 
-    .hero {
+    .cup-hero {
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -161,9 +154,9 @@ const styles = `
       gap: 32px;
     }
 
-    .hero-text { align-items: flex-start; }
+    .cup-hero-text { align-items: flex-start; }
 
-    .line1, .line2, .line3 {
+    .cup-line1, .cup-line2, .cup-line3 {
       font-size: clamp(1.75rem, 7.2vw, 2.2rem);
       white-space: normal;
       text-align: left;
@@ -171,21 +164,21 @@ const styles = `
       letter-spacing: -0.02em;
     }
 
-    .hero-tagline {
+    .cup-hero-tagline {
       text-align: left;
       max-width: 100%;
       font-size: 0.95rem;
       margin-top: 20px;
     }
 
-    .hero-cup { width: 100%; }
+    .cup-hero-media { width: 100%; justify-content: center; padding-right: 0; }
 
     .cup-wrap {
       width: 100%;
       display: flex;
       justify-content: center;
       animation: none;
-      filter: drop-shadow(0 30px 50px rgba(0,0,0,0.5));
+      filter: drop-shadow(0 30px 50px rgba(0,0,0,0.45));
     }
 
     .cup-wrap img {
@@ -196,14 +189,10 @@ const styles = `
       display: block;
     }
 
-    .mouse-light { display: none; }
-
-    .blob { width: 300px; height: 300px; }
-    .blob-1 { top: -100px; left: -100px; }
-    .blob-2 {
-      bottom: -100px; right: -80px;
-      animation: none;
-    }
+    .cup-mouse-light { display: none; }
+    .cup-blob { width: 300px; height: 300px; }
+    .cup-blob-1 { top: -100px; left: -100px; }
+    .cup-blob-2 { bottom: -100px; right: -80px; }
   }
 `;
 
@@ -224,82 +213,59 @@ export default function HeroSection() {
 
   useEffect(() => {
     if (isMobile) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const update = () => {
-      const el = heroRef.current;
-      if (!el) return;
+    const el = heroRef.current;
+    if (!el) return;
 
-      // FIX 1: getBoundingClientRect() inside ScrollSmoother returns the
-      // *visually transformed* position, not the element's real document
-      // offset. This caused the parallax to jump or freeze because the
-      // rect.top changed with scroll (as expected) but adding scrollY
-      // double-counted the displacement.
-      //
-      // Correct approach: use offsetTop to get the element's true document
-      // position, which is unaffected by ScrollSmoother's transform.
-      const scrollY = window.__smoother
-        ? window.__smoother.scrollTop()
-        : window.scrollY;
-
-      // Walk up the offset chain to get real document top
-      let elTop = 0;
+    let cachedTop = 0;
+    let cachedHeight = 0;
+    const measure = () => {
+      let top = 0;
       let node = el;
       while (node) {
-        elTop += node.offsetTop;
+        top += node.offsetTop;
         node = node.offsetParent;
       }
+      cachedTop = top;
+      cachedHeight = el.offsetHeight;
+    };
+    measure();
 
-      const elHeight = el.offsetHeight;
+    let rafId = null;
+    const update = () => {
+      rafId = null;
+      const scrollY = window.__smoother ? window.__smoother.scrollTop() : window.scrollY;
       const viewH = window.innerHeight;
-
-      const progress = (scrollY - elTop + viewH) / (elHeight + viewH);
+      const progress = (scrollY - cachedTop + viewH) / (cachedHeight + viewH);
       rawProgress.set(Math.min(1, Math.max(0, progress)));
     };
+    const onScroll = () => {
+      if (rafId == null) rafId = requestAnimationFrame(update);
+    };
 
-    // FIX 2: Only run the ticker when the component is visible (IntersectionObserver).
-    // Previously the GSAP ticker ran unconditionally, recalculating scroll
-    // math on every frame even when the section was far off-screen.
-    let active = false;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        active = entry.isIntersecting;
-      },
-      { rootMargin: '200px' }
-    );
-
-    if (heroRef.current) observer.observe(heroRef.current);
-
-    const ticker = () => { if (active) update(); };
-    gsap.ticker.add(ticker);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure);
+    update();
 
     return () => {
-      gsap.ticker.remove(ticker);
-      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+      if (rafId != null) cancelAnimationFrame(rafId);
     };
   }, [isMobile, rawProgress]);
 
-  const cupY  = useTransform(rawProgress, [0, 1], [0, -80]);
-
-  // FIX 3: Increase spring stiffness and damping so the blob actually
-  // keeps up with scroll. stiffness:40/damping:20 was severely underdamped
-  // — the blob lagged several seconds behind and never settled.
-  // stiffness:120/damping:20 gives a snappy but still smooth follow.
-  const blobY = useSpring(
-    useTransform(rawProgress, [0, 1], [0, 80]),
-    { stiffness: 120, damping: 20 }
-  );
+  const cupY = useTransform(rawProgress, [0, 1], [0, -70]);
+  const blobY = useSpring(useTransform(rawProgress, [0, 1], [0, 70]), {
+    stiffness: 120,
+    damping: 22,
+  });
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
   const handleMouseMove = (e) => {
-    // FIX 4: Use e.nativeEvent.offsetX/offsetY instead of
-    // clientX - rect.left. Inside ScrollSmoother, getBoundingClientRect()
-    // returns the visually-transformed rect, so clientX - rect.left
-    // could be significantly offset when the smoother has translated
-    // the content. offsetX/offsetY are always relative to the element's
-    // own local coordinate space, unaffected by any parent transforms.
+    if (isMobile) return;
     mouseX.set(e.nativeEvent.offsetX);
     mouseY.set(e.nativeEvent.offsetY);
   };
@@ -308,44 +274,60 @@ export default function HeroSection() {
     <>
       <style>{styles}</style>
 
-      <div className="hero-wrapper">
+      <div className="cup-hero-wrapper">
         <section
-          className="hero"
+          className="cup-hero"
           ref={heroRef}
           onMouseMove={handleMouseMove}
+          aria-label="360 degree integrated media consultancy overview"
         >
-          <motion.div className="blob blob-1" style={isMobile ? {} : { y: blobY }} />
-          <div className="blob blob-2" />
+          <motion.div className="cup-blob cup-blob-1" style={isMobile ? {} : { y: blobY }} aria-hidden="true" />
+          <div className="cup-blob cup-blob-2" aria-hidden="true" />
 
           {!isMobile && (
             <motion.div
-              className="mouse-light"
+              className="cup-mouse-light"
+              aria-hidden="true"
               style={{ x: mouseX, y: mouseY, translateX: '-50%', translateY: '-50%' }}
             />
           )}
-          <div className="grain" />
 
-          <div className="hero-text">
-            <p className="line1">A 360° Integrated</p>
-            <p className="line2">Media Consultancy</p>
-            <p className="line3">For Brands That Lead</p>
+          <div className="cup-hero-text">
+            <span className="cup-eyebrow">Dubai · 360° Consultancy</span>
+            <h2 className="cup-line1">A 360° Integrated</h2>
+            <p className="cup-line2">Media Consultancy</p>
+            <p className="cup-line3">For Brands That Lead</p>
 
-            <p className="hero-tagline">
+            <p className="cup-hero-tagline">
               Dubai-based media consultancy delivering{' '}
               <strong>strategy, digital, production</strong>{' '}
-              and events across UAE, KSA, Qatar, Kuwait&nbsp;&amp;&nbsp;India.
+              and events across UAE, KSA, Qatar, Kuwait, Oman&nbsp;&amp;&nbsp;India.
             </p>
           </div>
 
-          <div className="hero-cup">
+          <div className="cup-hero-media">
             {isMobile ? (
               <div className="cup-wrap">
-                <img src="/images/cup.png" alt="Halloon Media Cup" />
+                <img
+                  src="/images/cup.webp"
+                  alt="Halloon Media branded cup"
+                  width="260"
+                  height="340"
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
             ) : (
               <motion.div style={{ y: cupY }}>
                 <div className="cup-wrap">
-                  <img src="/images/cup.png" alt="Halloon Media Cup" />
+                  <img
+                    src="/images/cup.webp"
+                    alt="Halloon Media branded cup"
+                    width="260"
+                    height="340"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
               </motion.div>
             )}

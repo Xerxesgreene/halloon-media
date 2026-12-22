@@ -4,13 +4,12 @@ import { useState } from 'react';
 import IntroLoader from '../components/Introloader';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
+import ClientMarquee from '../components/ClientMarquee';
 import About from '../components/About';
 import ServicesWaypoint from '../components/ServicesWaypoint';
 import WhyChooseUs from '../components/WhyChooseUs';
 import CTASection from '../components/CTASection';
 import Footer from '../components/Footer';
-// import Testimonials from '../components/Testimonials';
-// import Works from '../components/Works';
 import FloatingContact from '../components/FloatingContact';
 import AboutSection from '../components/AboutSection';
 import HeroSection from '../components/Cupsection';
@@ -25,24 +24,22 @@ export default function Home() {
       <div
         className="bg-cream-200 text-forest-800 min-h-screen"
         style={{
-          opacity: loaderComplete ? 1 : 0,
-          transition: 'opacity 0.6s ease-in-out',
-          backgroundColor: '#f5f3ed',
+          backgroundColor: '#F0EBE3',
           display: 'flex',
           flexDirection: 'column',
         }}
       >
         <Navbar />
-        <Hero introDone={loaderComplete} />
-        {/* <ClientMarquee /> */}
-        <HeroSection />
-        <About />
-        <ServicesWaypoint />
-        {/* <Works /> */}
-        {/* <Testimonials /> */}
-        <AboutSection />
-        <WhyChooseUs />
-        <CTASection />
+        <main>
+          <Hero introDone={loaderComplete} />
+          <ClientMarquee />
+          <HeroSection />
+          <About />
+          <ServicesWaypoint />
+          <AboutSection />
+          <WhyChooseUs />
+          <CTASection />
+        </main>
         <Footer />
       </div>
 

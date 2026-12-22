@@ -1,151 +1,98 @@
 'use client';
 
-import { motion, useMotionValue, useAnimationFrame } from 'framer-motion';
-import { useRef, useEffect, useState } from 'react';
 import { BlurFadeText } from './BlurFadeIn';
 
-const LOGOS = [
-  { type: 'text', value: 'Amsterdam',  className: 'font-medium' },
-  { type: 'text', value: 'venice.',    className: 'font-serif italic' },
-  { type: 'text', value: 'thes',       className: 'font-medium' },
-  { type: 'dots' },
-  { type: 'text', value: 'MILANO',     className: 'tracking-[0.35em] text-sm font-semibold' },
+const CLIENTS = [
+  { name: 'CHEMEX Hygiene Concepts LLC', src: '/clients/chemex.svg',        w: 220, h: 32, visualH: 30 },
+  { name: 'CHEMEX MyHome',               src: '/clients/chemex-myhome.webp', w: 198, h: 180, visualH: 58 },
+  { name: 'Abreco General Trading',      src: '/clients/abreco.webp',       w: 224, h: 180, visualH: 56 },
+  { name: 'HORECA Hub',                  src: '/clients/horeca-hub.webp',   w: 223, h: 180, visualH: 58 },
+  { name: 'The Mother Restaurant',       src: '/clients/the-mother.webp',   w: 594, h: 180, visualH: 48 },
+  { name: 'Mamia Foods',                 src: '/clients/mamia-foods.webp',  w: 309, h: 180, visualH: 48 },
+  { name: 'Nahla Gen Trading',           src: '/clients/nahla-trading.webp',w: 720, h: 146, visualH: 36 },
+  { name: 'Delta Trading Academy',       src: '/clients/delta.webp',        w: 365, h: 160, visualH: 40 },
+  { name: 'BISMI Wholesale',             src: '/clients/bismi.webp',        w: 499, h: 156, visualH: 36 },
+  { name: 'Tiger Foods',                 src: '/clients/tiger-foods.webp',  w: 322, h: 180, visualH: 52 },
+  { name: 'Telal Gents Fashion',         src: '/clients/telal.svg',         w: 240, h: 38, visualH: 34 },
 ];
 
-function LogoItem({ logo }) {
-  if (logo.type === 'dots') {
-    return (
-      <div className="flex gap-1.5">
-        <span className="w-3 h-3 rounded-full bg-current" />
-        <span className="w-3 h-3 rounded-full bg-current" />
-      </div>
-    );
-  }
+function LogoItem({ client, decorative = false }) {
   return (
-    <span
-      className={`${logo.className} whitespace-nowrap text-2xl`}
-      // ✅ Match other sections — Bricolage Grotesque for all marquee items
-      style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}
+    <div
+      className="client-logo-card flex-shrink-0 flex items-center justify-center px-7 md:px-10 h-20 rounded-2xl transition-colors duration-300 hover:bg-white/40 select-none"
+      title={client.name}
+      aria-hidden={decorative ? 'true' : undefined}
     >
-      {logo.value}
-    </span>
+      <img
+        src={client.src}
+        alt={decorative ? '' : client.name}
+        width={client.w}
+        height={client.h}
+        loading="lazy"
+        decoding="async"
+        className="client-logo-img w-auto object-contain"
+        style={{ height: `${client.visualH}px`, maxWidth: '210px' }}
+      />
+    </div>
   );
 }
 
 export default function ClientMarquee() {
-  const x = useMotionValue(0);
-  const trackRef = useRef(null);
-  const [trackWidth, setTrackWidth] = useState(0);
-
-  // FIX: recalculate trackWidth on resize too, not just mount
-  useEffect(() => {
-    const measure = () => {
-      if (!trackRef.current) return;
-      setTrackWidth(trackRef.current.scrollWidth / 3);
-    };
-    measure();
-    let t;
-    const debounced = () => { clearTimeout(t); t = setTimeout(measure, 150); };
-    window.addEventListener('resize', debounced);
-    return () => { window.removeEventListener('resize', debounced); clearTimeout(t); };
-  }, []);
-
-  // FIX: normalize speed by time not delta — consistent across 60Hz and 120Hz
-  // 80px per second regardless of refresh rate
-  const SPEED = 80; // px per second
-  useAnimationFrame((_, delta) => {
-    if (!trackWidth) return;
-    let currentX = x.get() - (SPEED * delta) / 1000;
-    if (Math.abs(currentX) >= trackWidth) currentX = currentX % trackWidth;
-    x.set(currentX);
-  });
-
   const bg = '#F0EBE3';
 
   return (
-    <>
-      <style>{`
-        /* FIX: @import removed — fonts loaded once in globals.css */
-
-        /* ✅ heading uses Bricolage Grotesque to match Hero + HeroSection */
-        .marquee-heading h2 {
-          font-family: 'Bricolage Grotesque', sans-serif;
-          font-weight: 700;
-          letter-spacing: 0.2em;
-          font-size: 13px;
-          text-transform: uppercase;
-          color: rgba(28, 61, 40, 0.5);
-        }
-
-        #marquee-section::before {
-          content: '';
-          position: absolute;
-          top: -2px;
-          left: 0;
-          right: 0;
-          height: 6px;
-          background: #F0EBE3;
-          z-index: 10;
-          pointer-events: none;
-        }
-      `}</style>
-
-      <section
-        id="marquee-section"
-        className="relative py-32 overflow-hidden"
-        style={{
-          background: bg,
-          fontFamily: "'Bricolage Grotesque', sans-serif",
-          position: 'relative',
-        }}
-      >
-        <style>{`
-          @media (max-width: 768px) {
-            #marquee-section { padding-top: 3.5rem !important; padding-bottom: 3.5rem !important; }
-            #marquee-section .mb-20 { margin-bottom: 2.5rem !important; }
-          }
-        `}</style>
-        <div className="relative max-w-7xl mx-auto px-4">
-
-          <div className="mb-20 text-center">
-            <div className="marquee-heading">
-              <BlurFadeText
-                text="OUR TRUSTED CLIENTS"
-                as="h2"
-                className="text-[13px] tracking-[0.2em] uppercase font-medium text-forest-600"
-                delay={0}
-                charDelay={0.02}
-                duration={0.5}
-              />
-            </div>
-          </div>
-
-          {/* Fade edges */}
-          <div
-            className="pointer-events-none absolute left-0 top-0 h-full w-48 z-10"
-            style={{ background: `linear-gradient(to right, ${bg} 0%, ${bg}99 50%, transparent 100%)` }}
+    <section
+      id="clients"
+      aria-label="Our trusted clients"
+      className="relative py-20 md:py-24 overflow-hidden"
+      style={{
+        background: bg,
+        fontFamily: 'var(--font-bricolage), sans-serif',
+      }}
+    >
+      <div className="relative max-w-7xl mx-auto px-4 md:px-8">
+        <div className="mb-10 md:mb-14 text-center">
+          <BlurFadeText
+            text="OUR TRUSTED CLIENTS"
+            as="h2"
+            className="text-[12px] md:text-[13px] tracking-[0.22em] uppercase font-semibold text-forest-600/80"
+            delay={0}
+            charDelay={0.02}
+            duration={0.45}
           />
-          <div
-            className="pointer-events-none absolute right-0 top-0 h-full w-48 z-10"
-            style={{ background: `linear-gradient(to left, ${bg} 0%, ${bg}99 50%, transparent 100%)` }}
-          />
-
-          <div className="overflow-hidden">
-            <motion.div
-              ref={trackRef}
-              style={{ x }}
-              className="flex items-center justify-center gap-24 text-forest-600/80 will-change-transform"
-            >
-              {[...Array(3)].map((_, setIndex) =>
-                LOGOS.map((logo, i) => (
-                  <LogoItem key={`set-${setIndex}-${i}`} logo={logo} />
-                ))
-              )}
-            </motion.div>
-          </div>
-
+          <p
+            className="mt-2.5 text-sm md:text-[0.95rem] text-forest-700/65"
+            style={{ fontFamily: 'var(--font-bricolage), sans-serif' }}
+          >
+            Brands we&apos;ve partnered with across the Middle East and South Asia
+          </p>
         </div>
-      </section>
-    </>
+
+        {/* Marquee with edge fades; pauses on hover so each logo can be viewed in full colour */}
+        <div className="client-marquee-viewport relative overflow-hidden py-4">
+          <div
+            className="pointer-events-none absolute left-0 top-0 h-full w-16 md:w-36 z-10"
+            style={{
+              background: `linear-gradient(to right, ${bg} 0%, ${bg}cc 45%, transparent 100%)`,
+            }}
+          />
+          <div
+            className="pointer-events-none absolute right-0 top-0 h-full w-16 md:w-36 z-10"
+            style={{
+              background: `linear-gradient(to left, ${bg} 0%, ${bg}cc 45%, transparent 100%)`,
+            }}
+          />
+
+          <div className="client-marquee-track">
+            {CLIENTS.map((client) => (
+              <LogoItem key={`primary-${client.name}`} client={client} />
+            ))}
+            {CLIENTS.map((client) => (
+              <LogoItem key={`dup-${client.name}`} client={client} decorative />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

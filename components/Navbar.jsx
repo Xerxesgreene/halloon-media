@@ -8,17 +8,18 @@ import Image from 'next/image';
 const navItems = [
   { label: 'About',    href: '#about-section' },
   { label: 'Services', href: '#services' },
-  // { label: 'Works',    href: '#works-section' },
-  // { label: 'Clients',  href: '#testimonials' },
-  // { label: 'Contact',  href: '#contact' },
+  { label: 'Clients',  href: '#clients' },
 ];
 
-function smoothScrollTo(href) {
+function handleAnchorClick(e, href, onAfter) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
+  e.preventDefault();
   if (window.__smoother?.scrollTo) {
     window.__smoother.scrollTo(href, true);
   } else {
     document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' });
   }
+  onAfter?.();
 }
 
 function SplitHoverText({ text }) {
@@ -33,11 +34,12 @@ function SplitHoverText({ text }) {
       {text.split('').map((char, i) => (
         <motion.span
           key={i}
+          aria-hidden="true"
           className="split-char"
-          animate={hovered ? { y: -2, opacity: 1 } : { y: 0, opacity: 0.75 }}
+          animate={hovered ? { y: -2, opacity: 1 } : { y: 0, opacity: 0.78 }}
           transition={{
-            duration: 0.25,
-            delay: hovered ? i * 0.03 : (text.length - i) * 0.015,
+            duration: 0.22,
+            delay: hovered ? i * 0.025 : (text.length - i) * 0.012,
             ease: [0.22, 1, 0.36, 1],
           }}
           style={{ display: 'inline-block', whiteSpace: 'pre' }}
@@ -60,8 +62,8 @@ function MagneticNavItem({ item, index }) {
     const rect = ref.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    x.set((e.clientX - cx) * 0.25);
-    y.set((e.clientY - cy) * 0.25);
+    x.set((e.clientX - cx) * 0.22);
+    y.set((e.clientY - cy) * 0.22);
   };
   const handleMouseLeave = () => { x.set(0); y.set(0); };
 
@@ -76,10 +78,14 @@ function MagneticNavItem({ item, index }) {
       style={{ x: springX, y: springY }}
       className="magnetic-wrap"
     >
-      <button onClick={() => smoothScrollTo(item.href)} className="nav-link-btn">
+      <a
+        href={item.href}
+        onClick={(e) => handleAnchorClick(e, item.href)}
+        className="nav-link-btn"
+      >
         <SplitHoverText text={item.label} />
         <span className="nav-link-line" />
-      </button>
+      </a>
     </motion.div>
   );
 }
@@ -90,41 +96,54 @@ function MobileMenu({ onClose }) {
   useEffect(() => {
     setMounted(true);
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
+    const onKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
 
   if (!mounted) return null;
 
   const overlay = (
-    <div className="mobile-overlay">
+    <div className="mobile-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu">
       <div className="mobile-top">
-        <button
+        <a
+          href="#hero"
           className="logo-btn"
-          onClick={() => { smoothScrollTo('#hero'); onClose(); }}
+          aria-label="Halloon Media home"
+          onClick={(e) => handleAnchorClick(e, '#hero', onClose)}
         >
           <div className="logo-img-wrap">
-            <Image src="/h3.png" alt="Halloon Media" fill className="object-contain" />
+            <Image src="/h3.webp" alt="Halloon Media" fill className="object-contain" />
           </div>
-        </button>
-        <button className="mobile-close-btn" onClick={onClose}>
-          <span className="mobile-close-icon">✕</span>
+        </a>
+        <button
+          type="button"
+          className="mobile-close-btn"
+          onClick={onClose}
+          aria-label="Close navigation menu"
+        >
+          <span className="mobile-close-icon" aria-hidden="true">✕</span>
         </button>
       </div>
 
-      <div className="mobile-nav-body">
-        {navItems.map((item, i) => (
+      <nav className="mobile-nav-body" aria-label="Mobile navigation">
+        {[...navItems, { label: 'Contact', href: '#contact' }].map((item, i, arr) => (
           <div key={item.label} className="mobile-item">
-            <button
+            <a
+              href={item.href}
               className="mobile-nav-btn"
-              onClick={() => { smoothScrollTo(item.href); onClose(); }}
+              onClick={(e) => handleAnchorClick(e, item.href, onClose)}
             >
-              <span className="mobile-num">0{i + 1}</span>
+              <span className="mobile-num" aria-hidden="true">0{i + 1}</span>
               <span className="mobile-label">{item.label}</span>
-            </button>
-            {i < navItems.length - 1 && <div className="mobile-divider" />}
+            </a>
+            {i < arr.length - 1 && <div className="mobile-divider" />}
           </div>
         ))}
-      </div>
+      </nav>
     </div>
   );
 
@@ -137,21 +156,28 @@ export default function Navbar() {
   const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
+    let rafId = null;
+    const updateScroll = () => {
+      rafId = null;
+      const y = window.__smoother ? window.__smoother.scrollTop() : window.scrollY;
       setScrolled(y > 40);
-      const maxScroll = document.body.scrollHeight - window.innerHeight;
-      setScrollProgress(maxScroll > 0 ? (y / maxScroll) * 100 : 0);
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(maxScroll > 0 ? Math.min(100, Math.max(0, (y / maxScroll) * 100)) : 0);
     };
+    const onScroll = () => {
+      if (rafId == null) rafId = requestAnimationFrame(updateScroll);
+    };
+    updateScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId != null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap');
-
         .scroll-bar {
           position: fixed;
           top: 0; left: 0;
@@ -160,7 +186,7 @@ export default function Navbar() {
           z-index: 100;
           transform-origin: left;
           box-shadow: 0 0 8px rgba(74,124,89,0.6);
-          transition: width 0.1s linear;
+          pointer-events: none;
         }
 
         .nav-outer {
@@ -169,7 +195,7 @@ export default function Navbar() {
           z-index: 50;
           padding: 14px 24px 0;
           transition: padding 0.4s cubic-bezier(0.22,1,0.36,1);
-          font-family: 'Bricolage Grotesque', sans-serif;
+          font-family: var(--font-bricolage), sans-serif;
         }
         .nav-outer.scrolled { padding: 8px 24px 0; }
 
@@ -177,11 +203,11 @@ export default function Navbar() {
           margin: 0 auto;
           max-width: 920px;
           border-radius: 100px;
-          background: rgba(255,255,255,0.08);
-          backdrop-filter: blur(20px) saturate(180%);
-          -webkit-backdrop-filter: blur(20px) saturate(180%);
-          border: 1px solid rgba(255,255,255,0.18);
-          box-shadow: 0 8px 32px rgba(31,38,135,0.08), 0 1px 0 rgba(255,255,255,0.3) inset, 0 -1px 0 rgba(0,0,0,0.04) inset;
+          background: rgba(247,243,238,0.62);
+          backdrop-filter: blur(20px) saturate(160%);
+          -webkit-backdrop-filter: blur(20px) saturate(160%);
+          border: 1px solid rgba(31,63,51,0.09);
+          box-shadow: 0 8px 28px rgba(20,50,39,0.06), 0 1px 0 rgba(255,255,255,0.6) inset;
           transition: background 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
           position: relative;
           overflow: hidden;
@@ -191,13 +217,13 @@ export default function Navbar() {
           position: absolute;
           inset: 0;
           border-radius: inherit;
-          background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+          background: linear-gradient(135deg, rgba(255,255,255,0.28) 0%, transparent 60%);
           pointer-events: none;
         }
         .nav-outer.scrolled .nav-shell {
-          background: rgba(240,235,227,0.85);
-          box-shadow: 0 16px 48px rgba(31,38,135,0.12), 0 1px 0 rgba(255,255,255,0.5) inset;
-          border-color: rgba(255,255,255,0.4);
+          background: rgba(247,243,238,0.92);
+          box-shadow: 0 14px 40px rgba(20,50,39,0.1), 0 1px 0 rgba(255,255,255,0.75) inset;
+          border-color: rgba(31,63,51,0.12);
         }
 
         .nav-inner {
@@ -212,6 +238,7 @@ export default function Navbar() {
         .logo-btn {
           display: flex; align-items: center; gap: 12px;
           background: none; border: none; cursor: pointer; position: relative;
+          text-decoration: none;
         }
         .logo-img-wrap {
           position: relative; width: 30px; height: 30px; flex-shrink: 0;
@@ -225,7 +252,7 @@ export default function Navbar() {
         }
         .logo-btn:hover .logo-shimmer { transform: translateX(100%); transition: transform 0.55s ease; }
         .logo-text {
-          font-family: 'Bricolage Grotesque', sans-serif; font-size: 14px; font-weight: 700;
+          font-family: var(--font-bricolage), sans-serif; font-size: 14px; font-weight: 700;
           color: #1a2e1e; letter-spacing: -0.02em; line-height: 1;
         }
         .logo-dot {
@@ -239,10 +266,16 @@ export default function Navbar() {
         .nav-link-btn {
           position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
           padding: 6px 13px; background: none; border: none; cursor: pointer;
-          font-family: 'Bricolage Grotesque', sans-serif; font-size: 13px; font-weight: 500;
+          font-family: var(--font-bricolage), sans-serif; font-size: 13px; font-weight: 500;
           color: #2d4a31; letter-spacing: 0.01em; transition: color 0.2s;
+          text-decoration: none;
         }
         .nav-link-btn:hover { color: #1a2e1e; }
+        .nav-link-btn:focus-visible, .cta-btn:focus-visible, .logo-btn:focus-visible {
+          outline: 2px solid #4a7c59;
+          outline-offset: 3px;
+          border-radius: 100px;
+        }
         .split-text-wrap { display: inline-flex; }
         .split-char { display: inline-block; }
         .nav-link-line {
@@ -255,10 +288,12 @@ export default function Navbar() {
 
         .cta-btn-wrap { margin-left: 12px; position: relative; }
         .cta-btn {
+          display: inline-block;
           position: relative; padding: 9px 20px; border-radius: 100px;
           background: #2d4a31; color: #f0ebe3;
-          font-family: 'Bricolage Grotesque', sans-serif; font-size: 12.5px; font-weight: 600;
+          font-family: var(--font-bricolage), sans-serif; font-size: 12.5px; font-weight: 600;
           letter-spacing: 0.02em; border: none; cursor: pointer; overflow: hidden;
+          text-decoration: none;
           transition: color 0.3s, box-shadow 0.3s, transform 0.2s;
           box-shadow: 0 4px 16px rgba(45,74,49,0.35), 0 1px 0 rgba(255,255,255,0.12) inset;
         }
@@ -283,7 +318,6 @@ export default function Navbar() {
         .burger-line:nth-child(1) { width: 20px; }
         .burger-line:nth-child(2) { width: 14px; }
 
-        /* ─── MOBILE OVERLAY — portalled to body ─── */
         .mobile-overlay {
           position: fixed;
           inset: 0;
@@ -291,7 +325,7 @@ export default function Navbar() {
           background: #f0ebe3;
           display: flex;
           flex-direction: column;
-          font-family: 'Bricolage Grotesque', sans-serif;
+          font-family: var(--font-bricolage), sans-serif;
         }
         .mobile-top {
           display: flex; align-items: center; justify-content: space-between;
@@ -314,13 +348,14 @@ export default function Navbar() {
         .mobile-nav-btn {
           width: 100%; display: flex; align-items: center; gap: 16px;
           padding: 18px 0; background: none; border: none; cursor: pointer; text-align: left;
+          text-decoration: none;
         }
         .mobile-num {
-          font-family: 'DM Sans', sans-serif; font-size: 10px; font-style: italic;
-          color: rgba(45,74,49,0.4); letter-spacing: 0.08em; min-width: 20px; flex-shrink: 0;
+          font-family: var(--font-dm-sans), sans-serif; font-size: 10px; font-style: italic;
+          color: rgba(45,74,49,0.45); letter-spacing: 0.08em; min-width: 20px; flex-shrink: 0;
         }
         .mobile-label {
-          font-family: 'Bricolage Grotesque', sans-serif;
+          font-family: var(--font-bricolage), sans-serif;
           font-size: clamp(22px, 5.5vw, 30px); font-weight: 700;
           color: #1a2e1e; letter-spacing: -0.025em; line-height: 1; flex: 1; text-align: left;
         }
@@ -337,7 +372,7 @@ export default function Navbar() {
             box-shadow: none !important;
           }
           .nav-shell::before { display: none; }
-          .nav-inner { padding: 16px 20px !important; }
+          .nav-inner { padding: 14px 20px !important; }
           .nav-desktop-links { display: none !important; }
           .hamburger-btn { display: flex !important; }
           .logo-text { display: none !important; }
@@ -350,29 +385,30 @@ export default function Navbar() {
         }
       `}</style>
 
-      <div className="scroll-bar" style={{ width: `${scrollProgress}%` }} />
+      <div className="scroll-bar" style={{ width: `${scrollProgress}%` }} aria-hidden="true" />
 
-      <div className={`nav-outer${scrolled ? ' scrolled' : ''}`}>
-        <nav className="nav-shell">
+      <header className={`nav-outer${scrolled ? ' scrolled' : ''}`}>
+        <nav className="nav-shell" aria-label="Primary navigation">
           <div className="nav-inner">
-            <motion.button
+            <motion.a
+              href="#hero"
               className="logo-btn"
-              onClick={() => smoothScrollTo('#hero')}
+              onClick={(e) => handleAnchorClick(e, '#hero')}
               initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="logo-img-wrap">
-                <Image src="/h3.png" alt="Halloon Media" fill className="object-contain" priority />
-                <div className="logo-shimmer" />
+                <Image src="/h3.webp" alt="Halloon Media" fill className="object-contain" priority />
+                <div className="logo-shimmer" aria-hidden="true" />
               </div>
               <span className="logo-text">
-                Halloon Media<span className="logo-dot" />
+                Halloon Media<span className="logo-dot" aria-hidden="true" />
               </span>
-            </motion.button>
+            </motion.a>
 
             <div className="nav-desktop-links">
-              {navItems.slice(0, 4).map((item, i) => (
+              {navItems.map((item, i) => (
                 <MagneticNavItem key={item.label} item={item} index={i} />
               ))}
               <motion.div
@@ -381,22 +417,32 @@ export default function Navbar() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.35, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               >
-                <button className="cta-btn" onClick={() => smoothScrollTo('#contact')}>
-                  <span className="cta-liquid" />
+                <a
+                  href="#contact"
+                  className="cta-btn"
+                  onClick={(e) => handleAnchorClick(e, '#contact')}
+                >
+                  <span className="cta-liquid" aria-hidden="true" />
                   <span className="cta-label">Contact Us</span>
-                </button>
+                </a>
               </motion.div>
             </div>
 
-            <button className="hamburger-btn" onClick={() => setOpen(true)}>
-              <div className="burger-lines">
+            <button
+              type="button"
+              className="hamburger-btn"
+              onClick={() => setOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={open}
+            >
+              <div className="burger-lines" aria-hidden="true">
                 <span className="burger-line" />
                 <span className="burger-line" />
               </div>
             </button>
           </div>
         </nav>
-      </div>
+      </header>
 
       {open && <MobileMenu onClose={() => setOpen(false)} />}
     </>
