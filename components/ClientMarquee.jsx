@@ -4,24 +4,24 @@ import { useEffect, useRef, useState } from 'react';
 import { BlurFadeText } from './BlurFadeIn';
 
 const CLIENTS = [
-  { name: 'CHEMEX Hygiene Concepts LLC', src: '/clients/chemex.svg',         w: 220, h: 32,  visualH: 30 },
-  { name: 'CHEMEX MyHome',               src: '/clients/chemex-myhome.webp', w: 360, h: 323, visualH: 64 },
-  { name: 'Abreco General Trading',      src: '/clients/abreco.webp',        w: 224, h: 180, visualH: 56 },
-  { name: 'HORECA Hub',                  src: '/clients/horeca-hub.webp',    w: 223, h: 180, visualH: 58 },
-  { name: 'The Mother Restaurant',       src: '/clients/the-mother.webp',    w: 594, h: 180, visualH: 48 },
-  { name: 'Mamia Foods',                 src: '/clients/mamia-foods.webp',   w: 309, h: 180, visualH: 48 },
-  { name: 'Nahla Gen Trading',           src: '/clients/nahla-trading.webp', w: 720, h: 146, visualH: 36 },
-  { name: 'Delta Trading Academy',       src: '/clients/delta.webp',         w: 365, h: 160, visualH: 40 },
-  { name: 'BISMI Wholesale',             src: '/clients/bismi.webp',         w: 499, h: 156, visualH: 36 },
-  { name: 'Tiger Foods',                 src: '/clients/tiger-foods.webp',   w: 322, h: 180, visualH: 52 },
-  { name: 'Telal Gents Fashion',         src: '/clients/telal.svg',          w: 240, h: 38,  visualH: 34 },
-  { name: 'Yalla Voyage',                src: '/clients/yalla-voyage.webp',  w: 391, h: 220, visualH: 56 },
+  { name: 'CHEMEX Hygiene Concepts LLC', src: '/clients/chemex.svg',         w: 220, h: 32,  visualH: 38 },
+  { name: 'CHEMEX MyHome',               src: '/clients/chemex-myhome.webp', w: 198, h: 180, visualH: 76 },
+  { name: 'Abreco General Trading',      src: '/clients/abreco.webp',        w: 224, h: 180, visualH: 72 },
+  { name: 'HORECA Hub',                  src: '/clients/horeca-hub.webp',    w: 223, h: 180, visualH: 74 },
+  { name: 'The Mother Restaurant',       src: '/clients/the-mother.webp',    w: 594, h: 180, visualH: 62 },
+  { name: 'Mamia Foods',                 src: '/clients/mamia-foods.webp',   w: 309, h: 180, visualH: 64 },
+  { name: 'Nahla Gen Trading',           src: '/clients/nahla-trading.webp', w: 720, h: 146, visualH: 46 },
+  { name: 'Delta Trading Academy',       src: '/clients/delta.webp',         w: 365, h: 160, visualH: 52 },
+  { name: 'BISMI Wholesale',             src: '/clients/bismi.webp',         w: 499, h: 156, visualH: 46 },
+  { name: 'Tiger Foods',                 src: '/clients/tiger-foods.webp',   w: 322, h: 180, visualH: 68 },
+  { name: 'Telal Gents Fashion',         src: '/clients/telal.svg',          w: 240, h: 38,  visualH: 42 },
+  { name: 'Yalla Voyage',                src: '/clients/yalla-voyage.webp',  w: 391, h: 220, visualH: 74 },
 ];
 
 function LogoItem({ client, decorative = false }) {
   return (
     <div
-      className="client-logo-card flex-shrink-0 flex items-center justify-center px-7 md:px-10 h-20 rounded-2xl transition-colors duration-300 hover:bg-white/40 select-none"
+      className="client-logo-card flex-shrink-0 flex items-center justify-center px-8 md:px-12 h-28 rounded-2xl transition-colors duration-300 hover:bg-white/40 select-none"
       title={client.name}
       aria-hidden={decorative ? 'true' : undefined}
     >
@@ -34,7 +34,7 @@ function LogoItem({ client, decorative = false }) {
         decoding="async"
         draggable={false}
         className="client-logo-img w-auto object-contain pointer-events-none"
-        style={{ height: `${client.visualH}px`, maxWidth: '210px' }}
+        style={{ height: `${client.visualH}px`, maxWidth: '270px' }}
       />
     </div>
   );
